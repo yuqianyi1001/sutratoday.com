@@ -842,6 +842,7 @@ code {
   font-size: clamp(2rem, 3vw, 2.8rem);
 }
 
+.reader-toolbar h1,
 .reader-toolbar h2 {
   margin: 0;
   font-family: "Cormorant Garamond", "Noto Serif SC", serif;

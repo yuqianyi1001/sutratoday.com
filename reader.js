@@ -13,6 +13,7 @@ import {
   renderMarkdown,
   SITE_BASE_URL,
 } from "./site-data.js";
+import { SEO_STATIC_SLUGS } from "./seo-static-slugs.js";
 import {
   assignReadingAnchors,
   mountResumeBanner,
@@ -745,7 +746,12 @@ function updateSeo(doc) {
   const pageTitle = `${fullTitle}白话文与现代语译 | 今文佛典`;
   const pageDescription = `阅读《${fullTitle}》的导读、原文、现代语译与白话文对照。帮助读者更快理解这部佛经的深刻义理。`;
   const hasDocParam = Boolean(new URLSearchParams(location.search).get("doc"));
-  const canonicalUrl = hasDocParam ? getReaderUrl(doc.slug, SITE_BASE_URL) : "";
+  // 已有预生成静态页的 slug：canonical / og:url 指向 /sutra/<slug>，避免与静态页重复
+  const canonicalUrl = hasDocParam
+    ? SEO_STATIC_SLUGS.has(doc.slug)
+      ? new URL(`sutra/${encodeURIComponent(doc.slug)}`, SITE_BASE_URL).toString()
+      : getReaderUrl(doc.slug, SITE_BASE_URL)
+    : "";
 
   document.title = pageTitle;
   setMeta(
