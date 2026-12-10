@@ -101,12 +101,12 @@ function buildSitemap() {
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>${SITE_URL}/catalog.html</loc>
+    <loc>${SITE_URL}/catalog</loc>
     <lastmod>${today}</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>${SITE_URL}/participate.html</loc>
+    <loc>${SITE_URL}/participate</loc>
     <lastmod>${today}</lastmod>
     <priority>0.5</priority>
   </url>
@@ -117,7 +117,7 @@ function buildSitemap() {
     const lastmod = work.updated_at || today;
     const priority = PRIORITY_WORKS.has(work.cbeta_id) ? "0.8" : "0.6";
     xml += `  <url>
-    <loc>${SITE_URL}/reader.html?doc=${encodeURIComponent(slug)}</loc>
+    <loc>${SITE_URL}/reader?doc=${encodeURIComponent(slug)}</loc>
     <lastmod>${lastmod}</lastmod>
     <priority>${priority}</priority>
   </url>

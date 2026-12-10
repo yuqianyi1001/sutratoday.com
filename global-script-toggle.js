@@ -1,4 +1,5 @@
 import { fixTraditional } from "./script-fixes.js?v=28";
+import { normalizeLocalPageLinks } from "./site-data.js";
 
 const SCRIPT_MODE_COOKIE = "sutra_reader_script_mode";
 const SCRIPT_MODE_DEFAULT = "traditional";
@@ -13,6 +14,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 }
 
 function init() {
+  // 本地以 *.html 打开时，把无后缀栏目链接改回 .html；线上干净 URL 不改动。
+  normalizeLocalPageLinks(document);
+
   const openCC = window.OpenCC || null;
   const toSimplified = openCC?.Converter?.({ from: "tw", to: "cn" }) || null;
   const toTraditional = openCC?.Converter?.({ from: "cn", to: "tw" }) || null;
