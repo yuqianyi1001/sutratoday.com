@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# 登录中转页无需收录（页面本身也有 noindex）
+Disallow: /sso
+Disallow: /sso.html
+
+Sitemap: https://sutratoday.com/sitemap.xml
