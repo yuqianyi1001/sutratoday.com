@@ -3,6 +3,9 @@
 // 已登录就向后端要一个一次性短码，带着它跳回原来的页面；没登录就先在这里登录或注册。
 import { createSsoCode, getUser, whenAccountReady } from "./account-api.js?v=12";
 import { openAccountDialog } from "./account.js?v=12";
+import { normalizeLocalPageLinks } from "./site-data.js";
+
+normalizeLocalPageLinks(document);
 
 // 允许跳回的站点（后端还会再核对一次）
 const RETURN_ORIGINS = ["https://yuqianyi.com"];

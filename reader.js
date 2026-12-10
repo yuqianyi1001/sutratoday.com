@@ -2,12 +2,14 @@ import {
   escapeHtml,
   getReaderUrl,
   getReviewState,
+  getSitePageUrl,
   getTranslationState,
   getVolumeNavigation,
   getVolumeSlugPath,
   getWorkBySlug,
   loadDocument,
   loadWorksIndex,
+  normalizeLocalPageLinks,
   renderMarkdown,
   SITE_BASE_URL,
 } from "./site-data.js";
@@ -98,14 +100,15 @@ init().catch((error) => {
       </ul>
       <p>您可以：</p>
       <ul>
-        <li><a href="./catalog.html">前往经文目录</a>搜索您要阅读的经典</li>
-        <li><a href="./index.html">返回首页</a>浏览精选经目</li>
+        <li><a href="${getSitePageUrl("catalog")}">前往经文目录</a>搜索您要阅读的经典</li>
+        <li><a href="${getSitePageUrl("home")}">返回首页</a>浏览精选经目</li>
       </ul>
     </div>
   `;
 });
 
 async function init() {
+  normalizeLocalPageLinks(document);
   bindReadingModePicker();
   bindFontPicker();
   applyReadingMode(readingMode);
@@ -729,7 +732,7 @@ function handleReaderLoadError() {
   dom.rendered.innerHTML = `
     <div class="reader-error">
       <p>经文「<strong>${escapeHtml(slug)}</strong>」加载失败。</p>
-      <p>您可以<a href="./catalog.html">前往经文目录</a>搜索其他经典，或稍后重试。</p>
+      <p>您可以<a href="${getSitePageUrl("catalog")}">前往经文目录</a>搜索其他经典，或稍后重试。</p>
     </div>
   `;
   renderVolumeNavigation({ slug: "" });
@@ -741,18 +744,30 @@ function updateSeo(doc) {
   const fullTitle = doc.title || "佛经";
   const pageTitle = `${fullTitle}白话文与现代语译 | 今文佛典`;
   const pageDescription = `阅读《${fullTitle}》的导读、原文、现代语译与白话文对照。帮助读者更快理解这部佛经的深刻义理。`;
-  const canonicalUrl = getReaderUrl(doc.slug, SITE_BASE_URL);
+  const hasDocParam = Boolean(new URLSearchParams(location.search).get("doc"));
+  const canonicalUrl = hasDocParam ? getReaderUrl(doc.slug, SITE_BASE_URL) : "";
 
   document.title = pageTitle;
+  setMeta(
+    'meta[name="robots"]',
+    "content",
+    hasDocParam ? "index,follow,max-image-preview:large" : "noindex,follow"
+  );
   setMeta('meta[name="description"]', "content", pageDescription);
   setMeta('meta[property="og:title"]', "content", pageTitle);
   setMeta('meta[property="og:description"]', "content", pageDescription);
-  setMeta('meta[property="og:url"]', "content", canonicalUrl);
   setMeta('meta[name="twitter:title"]', "content", pageTitle);
   setMeta('meta[name="twitter:description"]', "content", pageDescription);
 
   const canonicalLink = document.querySelector('link[rel="canonical"]');
-  if (canonicalLink) canonicalLink.href = canonicalUrl;
+  if (hasDocParam && canonicalUrl) {
+    setMeta('meta[property="og:url"]', "content", canonicalUrl);
+    if (canonicalLink) canonicalLink.setAttribute("href", canonicalUrl);
+  } else {
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.removeAttribute("content");
+    if (canonicalLink) canonicalLink.removeAttribute("href");
+  }
 
   const structuredData = document.getElementById("seo-structured-data");
   if (structuredData) {
@@ -760,7 +775,7 @@ function updateSeo(doc) {
       "@context": "https://schema.org",
       "@type": "Article",
       headline: fullTitle,
-      url: canonicalUrl,
+      ...(canonicalUrl ? { url: canonicalUrl } : {}),
       description: pageDescription,
       author: { "@type": "Organization", name: "今文佛典" },
       inLanguage: "zh-CN",

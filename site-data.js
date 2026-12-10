@@ -169,12 +169,53 @@ export function formatUpdatedAtBadgeLabel(value) {
 }
 
 // ── URL Helpers ────────────────────────────────────────────
+// 对外规范：/、/catalog、/participate、/reader?doc=...（与线上 Cloudflare 去 .html 后一致）。
+// 相对链接在本地用 *.html 打开时，仍回落到 .html，避免 python -m http.server 404。
+
+function usesHtmlPageExtension() {
+  if (typeof location === "undefined") return false;
+  return /\.html$/i.test(location.pathname);
+}
+
+/** @param {"home"|"index"|"catalog"|"participate"|"reader"|"sso"} page */
+export function getSitePageUrl(page = "home", base = "") {
+  const key = page === "index" || page === "" ? "home" : page;
+  const cleanPath = key === "home" ? "/" : `/${key}`;
+
+  if (base) return new URL(cleanPath, base).toString();
+
+  if (usesHtmlPageExtension()) {
+    return key === "home" ? "./index.html" : `./${key}.html`;
+  }
+  return key === "home" ? "./" : `./${key}`;
+}
 
 export function getReaderUrl(slug, base = "") {
   const encodedSlug = encodeURIComponent(slug);
-  const queryOnly = `reader.html?doc=${encodedSlug}`;
-  if (base) return new URL(queryOnly, base).toString();
-  return `./${queryOnly}`;
+  if (base) return new URL(`/reader?doc=${encodedSlug}`, base).toString();
+  if (usesHtmlPageExtension()) return `./reader.html?doc=${encodedSlug}`;
+  return `./reader?doc=${encodedSlug}`;
+}
+
+/** 本地以 *.html 打开时，把无后缀站内链改回 .html，线上无后缀路径不改。 */
+export function normalizeLocalPageLinks(root = typeof document !== "undefined" ? document : null) {
+  if (!root || !usesHtmlPageExtension()) return;
+
+  root.querySelectorAll("a[href]").forEach((anchor) => {
+    const href = anchor.getAttribute("href");
+    if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) return;
+
+    let next = href;
+    if (next === "./" || next === "/") {
+      next = next.startsWith("/") ? "/index.html" : "./index.html";
+    } else {
+      next = next.replace(
+        /^(\.\/|\/)(catalog|participate|reader|sso|index)(?=(?:[?#]|$))/i,
+        (_, prefix, page) => `${prefix}${page.toLowerCase()}.html`
+      );
+    }
+    if (next !== href) anchor.setAttribute("href", next);
+  });
 }
 
 export function getMarkdownSourceUrl(path) {

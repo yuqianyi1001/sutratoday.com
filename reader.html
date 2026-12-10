@@ -12,8 +12,9 @@
       name="keywords"
       content="佛经阅读,佛经白话文,现代语译,心经,金刚经,楞严经,楞伽经,解深密经,今文佛典"
     />
-    <meta name="robots" content="index,follow,max-image-preview:large" />
-    <link rel="canonical" href="https://sutratoday.com/reader.html" />
+    <!-- 无 doc 时的阅读壳不收录；有 doc 时由 reader.js 改为 index 并写入带 doc 的 canonical / og:url -->
+    <meta name="robots" content="noindex,follow" />
+    <link rel="canonical" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="今文佛典" />
     <meta property="og:locale" content="zh_CN" />
@@ -22,7 +23,7 @@
       property="og:description"
       content="在线阅读佛经原文与现代语译（白话文）对照。涵盖大乘经典，帮助读者更好地理解佛经义理。"
     />
-    <meta property="og:url" content="https://sutratoday.com/reader.html" />
+    <meta property="og:url" />
     <meta property="og:image" content="https://sutratoday.com/assets/logo-mark.png" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="佛经阅读 - 原文与现代语译对照 | 今文佛典" />
@@ -53,7 +54,7 @@
   <body class="reader-page">
     <div class="page-shell">
       <header class="site-header">
-        <a class="brand" href="./index.html">
+        <a class="brand" href="./">
           <span class="brand-mark" aria-hidden="true">
             <img src="./assets/logo-mark.png" alt="" />
           </span>
@@ -63,9 +64,9 @@
           </span>
         </a>
         <nav class="site-nav" aria-label="阅读页导航">
-          <a href="./index.html">首页</a>
-          <a href="./catalog.html">经文目录</a>
-          <a href="./participate.html">我要参与</a>
+          <a href="./">首页</a>
+          <a href="./catalog">经文目录</a>
+          <a href="./participate">我要参与</a>
           <a href="https://counter.sutratoday.com/">念诵计数器</a>
           <a href="https://github.com/yuqianyi1001/sutratoday.com" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
