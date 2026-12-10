@@ -14,6 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { PRIORITY_WORKS, selectTopWorks } = require("./seo-priority-works");
+const { toSimplified } = require("./to-simplified");
 
 const ROOT = path.join(__dirname, "..");
 const INDEX_PATH = path.join(ROOT, "sutras-raw-index.json");
@@ -71,15 +72,22 @@ export const SEO_STATIC_SLUGS = new Set(${JSON.stringify(slugs, null, 2)});
 }
 
 function buildPage({ work, slug, meta, body }) {
-  const sutraName = workTitle(work, meta);
-  const volumeLabel = meta.volume_label || workVolumeLabel(work, meta);
-  const pageTitle = volumeLabel
-    ? `《${sutraName}》${volumeLabel} · 原文与现代语译 | 今文佛典`
-    : `《${sutraName}》 · 原文与现代语译 | 今文佛典`;
-  const description = buildDescription(meta, body);
+  const sutraNameTrad = workTitle(work, meta);
+  const sutraNameSimp = toSimplified(sutraNameTrad);
+  const volumeLabelTrad = meta.volume_label || workVolumeLabel(work, meta);
+  const volumeLabelSeo = seoVolumeLabel(work, meta); // 如「卷一」
+  const translatorTrad = meta.translator || work.translator || "";
+  const translatorSimp = translatorTrad ? toSimplified(translatorTrad) : "";
+
+  // 例：般若波罗蜜多心经 白话文翻译（原文对照）| 今文佛典
+  // 多卷：长阿含经 卷一 白话文翻译（原文对照）| 今文佛典
+  const titleCore = volumeLabelSeo
+    ? `${sutraNameSimp} ${volumeLabelSeo} 白话文翻译（原文对照）`
+    : `${sutraNameSimp} 白话文翻译（原文对照）`;
+  const pageTitle = `${titleCore}| 今文佛典`;
+  const description = buildDescription(sutraNameSimp, sutraNameTrad, translatorSimp);
   const canonical = `${SITE_URL}/sutra/${slug}`;
   const updatedAt = meta.updated_at || work.updated_at || "";
-  const translator = meta.translator || work.translator || "";
   const bodyHtml = renderMarkdown(stripLeadingH1(body));
   const nextVolume = getNextVolume(work, slug);
 
@@ -88,14 +96,14 @@ function buildPage({ work, slug, meta, body }) {
     "@graph": [
       {
         "@type": "Article",
-        headline: pageTitle.replace(/ \| 今文佛典$/, ""),
-        name: sutraName,
+        headline: titleCore,
+        name: sutraNameTrad,
         url: canonical,
         description,
         inLanguage: "zh-Hant",
         dateModified: updatedAt || undefined,
-        author: translator
-          ? { "@type": "Person", name: translator }
+        author: translatorTrad
+          ? { "@type": "Person", name: translatorTrad }
           : { "@type": "Organization", name: "今文佛典" },
         isPartOf: { "@type": "WebSite", name: "今文佛典", url: `${SITE_URL}/` },
       },
@@ -104,7 +112,7 @@ function buildPage({ work, slug, meta, body }) {
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "首页", item: `${SITE_URL}/` },
           { "@type": "ListItem", position: 2, name: "目录", item: `${SITE_URL}/catalog` },
-          { "@type": "ListItem", position: 3, name: sutraName, item: canonical },
+          { "@type": "ListItem", position: 3, name: sutraNameTrad, item: canonical },
         ],
       },
     ],
@@ -115,13 +123,15 @@ function buildPage({ work, slug, meta, body }) {
     : "";
 
   const metaBits = [
-    translator ? `<span>${escapeHtml(translator)}</span>` : "",
-    volumeLabel ? `<span>${escapeHtml(volumeLabel)}</span>` : "",
+    translatorTrad ? `<span>${escapeHtml(translatorTrad)}</span>` : "",
+    volumeLabelTrad ? `<span>${escapeHtml(volumeLabelTrad)}</span>` : "",
     work.juan_total > 1 ? `<span>共${work.juan_total}卷</span>` : "",
     updatedAt ? `<span>更新 ${escapeHtml(String(updatedAt))}</span>` : "",
   ]
     .filter(Boolean)
     .join("");
+
+  const h1Text = volumeLabelTrad ? `${sutraNameTrad} ${volumeLabelTrad}` : sutraNameTrad;
 
   return `<!DOCTYPE html>
 <html lang="zh-TW">
@@ -183,8 +193,8 @@ ${JSON.stringify(jsonLd, null, 2)}
           <div class="reader-toolbar">
             <div class="reader-toolbar-copy">
               <p class="toolbar-kicker">静态文稿</p>
-              <h1>${escapeHtml(sutraName)}${volumeLabel ? ` ${escapeHtml(volumeLabel)}` : ""}</h1>
-              <p class="reader-summary">${escapeHtml(description)}</p>
+              <h1>${escapeHtml(h1Text)}</h1>
+              <p class="reader-summary">白话翻译（现代语译）</p>
               <div class="reader-statusbar">${metaBits}</div>
             </div>
             <div class="reader-actions">
@@ -228,6 +238,13 @@ function workVolumeLabel(work, meta) {
   return "";
 }
 
+/** SEO 标题用的短卷别，如「卷一」 */
+function seoVolumeLabel(work, meta) {
+  if (!work || !(Number(work.juan_total) > 1)) return "";
+  const idx = Number(meta.juan_index || 1);
+  return `卷${toChineseNumeral(idx)}`;
+}
+
 function getNextVolume(work, currentSlug) {
   if (!work || !Array.isArray(work.volumes) || work.volumes.length <= 1) return null;
   const index = work.volumes.findIndex((entry) => entry[0] === currentSlug);
@@ -236,47 +253,17 @@ function getNextVolume(work, currentSlug) {
   return { slug, label: title || slug };
 }
 
-function buildDescription(meta, body) {
-  if (meta.summary && String(meta.summary).trim()) {
-    return truncateText(String(meta.summary).trim(), 120);
-  }
-  const fromTranslation = firstTranslationParagraph(body);
-  if (fromTranslation) return truncateText(fromTranslation, 100);
-  const sutra = meta.short_title || meta.title || meta.slug || "佛经";
-  return `阅读《${sutra}》原文与现代语译对照。`;
-}
-
-function firstTranslationParagraph(body) {
-  const lines = String(body || "").replace(/\r\n/g, "\n").split("\n");
-  let inTranslation = false;
-  const buf = [];
-  for (const line of lines) {
-    const heading = line.match(/^#{1,4}\s+(.*)$/);
-    if (heading) {
-      const text = heading[1].trim();
-      if (text === "现代语译" || text === "現代語譯") {
-        inTranslation = true;
-        continue;
-      }
-      if (inTranslation && buf.length) break;
-      inTranslation = false;
-      continue;
-    }
-    if (!inTranslation) continue;
-    if (/^<!--.*-->$/.test(line.trim())) continue;
-    if (!line.trim()) {
-      if (buf.length) break;
-      continue;
-    }
-    buf.push(line.trim());
-  }
-  return buf.join("");
-}
-
-function truncateText(text, max) {
-  const compact = text.replace(/\s+/g, " ").trim();
-  if (compact.length <= max) return compact;
-  return `${compact.slice(0, max).replace(/[，、。；：\s]+$/u, "")}…`;
+/**
+ * 《简体经名》（繁体经名）全文原文与白话翻译（现代语译）逐段对照，译者。
+ * 繁简相同时省略括号内繁体名。
+ */
+function buildDescription(sutraNameSimp, sutraNameTrad, translatorSimp) {
+  const namePart =
+    sutraNameTrad && sutraNameTrad !== sutraNameSimp
+      ? `《${sutraNameSimp}》（${sutraNameTrad}）`
+      : `《${sutraNameSimp || "佛经"}》`;
+  const translatorPart = translatorSimp ? `${translatorSimp}。` : "今文佛典。";
+  return `${namePart}全文原文与白话翻译（现代语译）逐段对照，${translatorPart}`;
 }
 
 function stripLeadingH1(body) {
