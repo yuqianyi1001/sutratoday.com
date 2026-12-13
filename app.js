@@ -90,6 +90,21 @@ function renderCatalog(works) {
     .join("");
 }
 
+/** 首页心经示例只展示正文：去掉序（明太祖序、慧忠序等），从「觀自在菩薩」起。 */
+function stripSamplePreface(body) {
+  const marker = "觀自在菩薩";
+  const markerIndex = body.indexOf(marker);
+  if (markerIndex === -1) return body;
+
+  const before = body.slice(0, markerIndex);
+  const bodyHeadingIndex = before.lastIndexOf("### 原文");
+  if (bodyHeadingIndex === -1) return body;
+
+  const firstHeadingMatch = body.match(/^### 原文/m);
+  const titlePart = firstHeadingMatch ? body.slice(0, firstHeadingMatch.index) : "";
+  return `${titlePart}${body.slice(bodyHeadingIndex)}`;
+}
+
 function renderSample(doc) {
   const translationBadge = getTranslationState(doc.translation_status || "translated");
   const reviewBadge = getReviewState(doc.review_status || "unreviewed");
@@ -99,6 +114,6 @@ function renderSample(doc) {
     <span class="badge ${translationBadge.className}">${translationBadge.label}</span>
     <span class="badge ${reviewBadge.className}">${reviewBadge.label}</span>
   `;
-  dom.sampleRendered.innerHTML = renderMarkdown(doc.body);
+  dom.sampleRendered.innerHTML = renderMarkdown(stripSamplePreface(doc.body));
   dom.sampleLink.href = getReaderUrl("T0251-001");
 }
