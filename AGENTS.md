@@ -200,3 +200,14 @@ Gemini、Cursor、Codex、Claude 等都按本文件工作。规则只在本文�
 - 进度以文稿 front matter 为准，`TODO.md` 只记进行中、待分配、待 Jeff 决定的事。
 - 提交：不直接推 `main`，开分支提 PR，提交信息用中文，写清做了什么。提交前确认暂存区里没有 API key、token、密码；密钥只放 `.env`（已加入 `.gitignore`）。
 - 合并由 Jeff 决定。
+
+## 测试账号
+
+今文佛典（sutratoday.com）、念诵计数器（counter.sutratoday.com）、博客（yuqianyi.com）共用后端 `api.sutratoday.com` 和同一个用户库。线上注册的每个账号都会算进后台统计；打卡记录会公开显示在经文末尾，今文佛典的评论也是公开的。
+
+- 能在本地测的，就在本地测：后端仓库 `sutratoday-backend` 里 `npm run dev`，用本地数据库，不在线上注册账号。
+- 必须在线上测试时，测试账号的用户名以 `smoke_` 或 `test_` 开头。后端的 `scripts/smoke.mjs` 注册的就是 `smoke_<时间戳>` 和 `smoke_<时间戳>_2`，测试结束时自动删掉。
+- 测试完，删掉测试账号，连同它留下的评论、收藏、阅读进度、打卡、重翻建议、念诵记录、录音上传。测试数据不要留在线上。
+  - 在后端仓库运行 `node scripts/delete-test-users.mjs https://api.sutratoday.com`，先看会删哪些账号、各有多少数据；确认无误再加 `--yes` 删除。删除不可恢复。
+  - 用户名不是 `smoke_` / `test_` 开头的测试账号，要指定用户名并加 `--force`。
+- 不确定某个账号是不是测试账号，先问 Jeff，不要删。
